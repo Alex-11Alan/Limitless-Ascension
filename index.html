@@ -131,7 +131,43 @@ body {
 @media (orientation: landscape) and (max-height: 260px) {
   body { --joystick-size: 76px; }
 }
-</style></head><body><canvas id="game" width="589" height="1042"></canvas><div id="hud"><div class="panel"><h1>LIMITLESS ASCENSION</h1><small id="rank">Hearthstead · Ordinary · LV 1</small><div id="hp"><i id="fill" style="width: 100%;"></i></div><span id="stats">100/100 HP · 0 gold</span><div id="substats"></div></div><div><div class="top-actions"><button id="menu">Character</button><button id="camera">View</button></div><div id="mapwrap"><canvas id="map" width="144" height="144" tabindex="0" role="button" aria-label="Minimap. Tap to set a waypoint or press Enter for waypoint options."></canvas><div id="maplabel">Current location</div><div id="mapcoords"></div></div><button id="returnCamp">Return to camp</button></div></div><div id="messages"><div id="notice">Explore freely · Stone affinity</div><div id="objective"></div></div><div id="near"></div><div id="controls"><div id="joystick" role="application" aria-label="Movement joystick"><div id="stick" style="transform: translate(-50%, -50%);"></div></div><div id="actions"><button id="auto">Auto: off</button><button id="interact">Interact</button><button id="skill">Skill</button><button id="attack">Attack</button><button id="chooseSkill">Select skill</button></div></div><div id="tip">Drag joystick · WASD · Space attack · E interact · Q skill · Tap map to mark</div><div id="dialog"><div id="box" class="panel welcome"></div></div>
+#menu { position: relative; }
+#menu[data-unread]::after, #box .unread-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border: 1px solid #5d4730;
+  border-radius: 50%;
+  background: #ffd478;
+  box-shadow: 0 0 5px #ffd47890;
+}
+#menu[data-unread]::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: -3px;
+}
+#box .unread-dot { margin-inline-start: 5px; vertical-align: 1px; }
+#progressCue {
+  position: absolute;
+  top: 35%;
+  left: calc(12px + var(--safe-left));
+  right: calc(12px + var(--safe-right));
+  margin: 0 auto;
+  width: fit-content;
+  max-width: 75%;
+  padding: 8px 15px;
+  border: 1px solid #d9b65e;
+  border-radius: 9px;
+  background: #172a30ef;
+  text-align: center;
+  color: #ffe3a0;
+  pointer-events: none;
+}
+#progressCue[data-kind="awakening"] { border-color: #b2a4ef; color: #e4d8ff; }
+#progressCue strong { display: block; font: bold 19px Georgia, serif; }
+#progressCue span { font-size: 12px; }
+</style></head><body><canvas id="game" width="589" height="1042"></canvas><div id="hud"><div class="panel"><h1>LIMITLESS ASCENSION</h1><small id="rank">Hearthstead · Ordinary · LV 1</small><div id="hp"><i id="fill" style="width: 100%;"></i></div><span id="stats">100/100 HP · 0 gold</span><div id="substats"></div></div><div><div class="top-actions"><button id="menu">Character</button><button id="camera">View</button></div><div id="mapwrap"><canvas id="map" width="144" height="144" tabindex="0" role="button" aria-label="Minimap. Tap to set a waypoint or press Enter for waypoint options."></canvas><div id="maplabel">Current location</div><div id="mapcoords"></div></div><button id="returnCamp">Return to camp</button></div></div><div id="messages"><div id="notice">Explore freely · Stone affinity</div><div id="objective"></div></div><div id="near"></div><div id="controls"><div id="joystick" role="application" aria-label="Movement joystick"><div id="stick" style="transform: translate(-50%, -50%);"></div></div><div id="actions"><button id="auto">Auto: off</button><button id="interact">Interact</button><button id="skill">Skill</button><button id="attack">Attack</button><button id="chooseSkill">Select skill</button></div></div><div id="tip">Drag joystick · WASD · Space attack · E interact · Q skill · Tap map to mark</div><div id="progressCue" role="status" aria-live="polite" hidden><strong></strong><span></span></div><div id="dialog"><div id="box" class="panel welcome"></div></div>
 <script>// Original score and environmental sounds synthesized at playback.
 const gameAudio = (() => {
   let ctx, output, noise, humGain, next = 0, step = 0, scene;
@@ -366,7 +402,7 @@ function hasTalent(n){return p.talents?.includes(n)}
 function secondAffinityFor(a,n){let pool=talents.filter(x=>x!==a);return pool[Math.floor((Math.abs(Math.sin(n*5.713)*12463.71)%1)*pool.length)]}
 function innateAffinities(){return [p.affinity,...(p.secondAffinity?[p.secondAffinity]:[])]}
 function adjustTalentHealth(){let bonus=mod('health')+mod('adapt')*Object.values(p.dungeonClears||{}).filter(v=>v.claimed).length,prev=p.talentHpApplied||0,delta=bonus-prev;p.max+=delta;if(delta)p.hp=clamp(p.hp+delta,0,p.max);p.talentHpApplied=bonus}
-function syncTalentProgress(){if(hasTalent('Dual Affinity')&&!p.secondAffinity)p.secondAffinity=secondAffinityFor(p.affinity,p.seed);if(hasTalent('Second Awakening')&&ranks.indexOf(p.rank)>=ranks.indexOf('Adept')&&!p.secondAwakened){p.secondAwakened=true;let pool=talentCatalog.filter(t=>['Rare','Epic','Legendary'].includes(t.rarity)&&!p.talents.includes(t.name));let n=pool[Math.floor(hash(p.seed,519271)*pool.length)].name;p.talents.push(n);if(n==='Dual Affinity')p.secondAffinity=secondAffinityFor(p.affinity,p.seed);adjustTalentHealth();log('Second awakening · '+n);notify('Second innate talent: '+n);save()}adjustTalentHealth()}
+function syncTalentProgress(){if(hasTalent('Dual Affinity')&&!p.secondAffinity)p.secondAffinity=secondAffinityFor(p.affinity,p.seed);if(hasTalent('Second Awakening')&&ranks.indexOf(p.rank)>=ranks.indexOf('Adept')&&!p.secondAwakened){p.secondAwakened=true;let pool=talentCatalog.filter(t=>['Rare','Epic','Legendary'].includes(t.rarity)&&!p.talents.includes(t.name));let n=pool[Math.floor(hash(p.seed,519271)*pool.length)].name;p.talents.push(n);if(n==='Dual Affinity')p.secondAffinity=secondAffinityFor(p.affinity,p.seed);adjustTalentHealth();log('Second awakening · '+n);notify('Second innate talent: '+n);queueProgressionCue('awakening','Second awakening',n);save()}adjustTalentHealth()}
 const masteryTiers=[
  {name:'Novice',points:0,apt:1},
  {name:'Practiced',points:25,apt:1},
@@ -444,10 +480,10 @@ function guildContractKey(id) {
   const tier = p.guildProgress?.tier || 0;
   return tier ? 'guild-' + tier + '-' + id : 'guild-' + id;
 }
-function guildCompletion() {
+function guildCompletion(contracts = guildContracts()) {
   const tier = p.guildProgress?.tier || 0;
   return { tier, gold:150 + 100 * tier, xp:100 + 75 * tier, shards:3 + tier,
-    ready:guildContracts().every(job => p.quests[guildContractKey(job.id)]) };
+    ready:contracts.every(job => p.quests[guildContractKey(job.id)]) };
 }
 function claimGuildReward(id) {
   if (nearby()?.type !== 'guild') return;
@@ -473,9 +509,9 @@ function claimGuildReward(id) {
 function maxMana(){return Math.round((p.baseMana+10*p.int+(gear[p.equipped.charm]?.mana||0)+mod('mana')+Math.floor(p.kills/15)*mod('killCapacity')+Object.values(p.dungeonClears||{}).filter(v=>v.claimed).length*mod('adapt'))*(1+mod('manaPct')))}
 function atk(){return 5+p.level*1.2+p.str*2+(gear[p.equipped.weapon]?.atk||0)+mod('atk')}
 function log(s){p.journal.unshift(s);p.journal=p.journal.slice(0,30)}
-function start(old){p=old||draft||freshCharacter();seed=p.seed;activeSlot=p.slot||'legacy';p.slot=activeSlot;let newJourney=p.mana==null;hydrate();if(newJourney)p.mana=maxMana();objects=[];mobs=[];effects=[];playerPose=null;attackHeld=skillHeld=false;chunks.clear();mapTexture=null;mapMode='';p.savedAt=Date.now();auto=!!settings.auto;$('auto').textContent='Auto: '+(auto?'on':'off');if(p.dungeon)buildDungeon();else generate();started=true;$('dialog').hidden=true;releaseJoy();notify('Welcome, '+p.name+'. Explore the wilds.');save()}
+function start(old){resetProgressionFeedback();p=old||draft||freshCharacter();seed=p.seed;activeSlot=p.slot||'legacy';p.slot=activeSlot;let newJourney=p.mana==null;hydrate();initializeTabAlerts();if(newJourney)p.mana=maxMana();objects=[];mobs=[];effects=[];playerPose=null;attackHeld=skillHeld=false;chunks.clear();mapTexture=null;mapMode='';p.savedAt=Date.now();auto=!!settings.auto;$('auto').textContent='Auto: '+(auto?'on':'off');if(p.dungeon)buildDungeon();else generate();started=true;$('dialog').hidden=true;releaseJoy();notify('Welcome, '+p.name+'. Explore the wilds.');save()}
 function menuHeader(title,sub){return '<div class="titlehero"><small>LIMITLESS ASCENSION · V1.6.1</small><h1>'+title+'</h1><p>'+sub+'</p></div>'}
-function welcome(){started=false;attackHeld=skillHeld=false;for(let k in keys)keys[k]=false;releaseJoy();$('dialog').hidden=false;$('box').className='panel welcome';let r=roster(),count=Object.keys(r).length;$('box').innerHTML=menuHeader('Limitless Ascension','An ordinary beginning. An extraordinary potential.')+'<div class="menuactions">'+(count?'<button class="primary" id="continue">Continue journey · '+count+' character'+(count===1?'':'s')+'</button>':'')+'<button id="new" '+(!count?'class="primary"':'')+'>Create new character</button><button id="settings">Settings</button><small class="subtle">Your progress is saved locally on this device.</small></div>';$('new').onclick=()=>{draft=freshCharacter();showCreator()};if(count)$('continue').onclick=showSaves;$('settings').onclick=showSettings}
+function welcome(){started=false;resetProgressionFeedback();updateCharacterBadge(0);attackHeld=skillHeld=false;for(let k in keys)keys[k]=false;releaseJoy();$('dialog').hidden=false;$('box').className='panel welcome';let r=roster(),count=Object.keys(r).length;$('box').innerHTML=menuHeader('Limitless Ascension','An ordinary beginning. An extraordinary potential.')+'<div class="menuactions">'+(count?'<button class="primary" id="continue">Continue journey · '+count+' character'+(count===1?'':'s')+'</button>':'')+'<button id="new" '+(!count?'class="primary"':'')+'>Create new character</button><button id="settings">Settings</button><small class="subtle">Your progress is saved locally on this device.</small></div>';$('new').onclick=()=>{draft=freshCharacter();showCreator()};if(count)$('continue').onclick=showSaves;$('settings').onclick=showSettings}
 function showSaves(){let entries=Object.entries(roster()).sort((a,b)=>(b[1].savedAt||0)-(a[1].savedAt||0));$('box').innerHTML=menuHeader('Choose your character','Continue a saved journey.')+'<div class="menuactions">'+entries.map(([id,a])=>'<div class="savecard"><strong>'+esc(a.name||'Wanderer')+'</strong><small>Level '+a.level+' · '+esc(a.rank)+' · '+esc(a.affinity)+' affinity</small><button data-slot="'+esc(id)+'">Continue</button></div>').join('')+'<button id="backMain">Back</button></div>';$('box').querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{let r=roster();if(r[b.dataset.slot])start(r[b.dataset.slot])});$('backMain').onclick=welcome}
 const hairColors=[['Dark brown','#403b36'],['Black','#292b35'],['Chestnut','#8b5140'],['Blond','#d6b57a'],['Silver','#c3d1d1'],['Emerald','#326d55'],['Violet','#755b88']];
 const skinColors=[['Porcelain','#f7d7b9'],['Light','#edc8a3'],['Warm','#ce9c78'],['Tan','#b97d5a'],['Deep','#80563e']];
@@ -594,9 +630,27 @@ for(const m of mobs){if(m.dead||Math.hypot(m.x-p.x,m.z-p.z)>r+4)continue;enemyBi
 if(!p.dungeon&&Math.hypot(p.x,p.z)<35){for(let x=-10;x<=10;x+=2.4)for(let z of [-10,10]){if(Math.abs(x)<2)continue;let y=height(x,z);box(x,y,z,.18,.77,.18,['#b89f72','#745b43','#967a52']);box(x+1.1,y+.28,z,2.2,.15,.12,['#b89f72','#745b43','#967a52'])}for(let z=-8;z<=8;z+=2.4)for(let x of [-11,11]){if(Math.abs(z)<2)continue;box(x,height(x,z),z,.18,.77,.18,['#b89f72','#745b43','#967a52']);box(x,height(x,z)+.28,z+1.1,.12,.15,2.2,['#b89f72','#745b43','#967a52'])}}
 human(p.x,p.z);faces.sort((a,b)=>Number(!!b.ground)-Number(!!a.ground)||a.d-b.d);for(const f of faces){if(f.bill){g.fillStyle='#10202266';g.beginPath();g.ellipse(f.x,f.y,f.w*.31,f.h*.09,0,0,Math.PI*2);g.fill();if(f.enemy){paintEnemy(g,f);continue}g.imageSmoothingEnabled=false;g.save();g.translate(Math.round(f.x),Math.round(f.y));g.rotate(f.tilt||0);g.scale(1,f.squash||1);g.drawImage(f.img,-Math.round(f.w/2),-Math.round(f.h),Math.round(f.w),Math.round(f.h));g.restore();continue}g.fillStyle=f.color;g.beginPath();f.q.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill()}
 for(const o of objects)if(!o.gone&&Math.hypot(o.x-p.x,o.z-p.z)<20&&(o.id==='home-shrine'||['camp','merchant','guild','mentor','dungeon','exit','relic','traveler','caravan'].includes(o.type)))labelAt(o);for(const m of mobs){if(m.dead||Math.hypot(m.x-p.x,m.z-p.z)>10)continue;let q=proj(m.x,height(m.x,m.z)+enemyLooks[m.kind].height+.18,m.z);g.fillStyle='#172123';g.fillRect(q[0]-19,q[1],38,5);g.fillStyle='#de876d';g.fillRect(q[0]-19,q[1],38*m.hp/m.max,5);if(m.boss||Math.hypot(m.x-p.x,m.z-p.z)<4.5){g.font='11px system-ui';g.textAlign='center';g.fillStyle=m.boss?'#ffdda0':'#e0d8c4';g.fillText(m.kind,q[0],q[1]-4)}}
-if(started&&$('dialog').hidden){highlightTarget(nearby());drawWaypoint()}for(const e of effects){let q=proj(e.x,height(e.x,e.z)+.5,e.z);if(e.visual){paintAbility(e);continue}if(e.splash){let a=1-e.life,center=proj(e.x,height(e.x,e.z)+.05,e.z);g.save();g.globalAlpha=e.life*.85;g.strokeStyle='#c0e9e7';g.lineWidth=1.2;g.beginPath();g.ellipse(center[0],center[1],3+a*18,1.5+a*8,0,0,6.283);g.stroke();g.fillStyle='#e1f7f2';for(let i=0;i<5;i++){let t=i*1.256;g.fillRect(center[0]+Math.cos(t)*a*15,center[1]+Math.sin(t)*a*6-Math.sin(a*Math.PI)*12,2,2)}g.restore();continue}if(e.telegraph){g.save();g.globalAlpha=.55+Math.sin(time*15)*.25;g.strokeStyle='#ffb578';g.lineWidth=2;g.beginPath();g.ellipse(q[0],q[1],e.radius*scale*zoom,e.radius*scale*zoom*.53,0,0,6.283);g.stroke();g.restore();continue}if(e.damage){g.fillStyle=e.color;g.font='bold 15px system-ui';g.textAlign='center';g.fillText('-'+e.damage,q[0],q[1]-25-(1-e.life)*28);continue}g.strokeStyle=e.color;g.lineWidth=3;g.beginPath();g.ellipse(q[0],q[1],(1-e.life)*65+8,(1-e.life)*32+4,0,0,Math.PI*2);g.stroke()}if(night<.4){g.fillStyle='rgba(15,24,65,'+(.4-night)*.6+')';g.fillRect(0,0,W,H)}}
-function learn(s){if(!p.skills.includes(s)){p.skills.push(s);p.active ||= s;if(p.rank==='Ordinary')p.rank='Awakened';log('Discovered '+s);notify('Ability discovered: '+s);save()}}
-function award(n){p.xp+=Math.round(n*10)/10;while(p.xp>=p.level*65){p.xp-=p.level*65;p.level++;p.max+=5;p.hp=p.max;p.points+=2+(p.level%3===0?mod('extraPoints'):0);log('Reached level '+p.level);notify('Level '+p.level+' reached · '+(2+(p.level%3===0?mod('extraPoints'):0))+' attribute points')}}
+if(started&&$('dialog').hidden){highlightTarget(nearby());drawWaypoint();drawProgressionAura()}for(const e of effects){let q=proj(e.x,height(e.x,e.z)+.5,e.z);if(e.visual){paintAbility(e);continue}if(e.splash){let a=1-e.life,center=proj(e.x,height(e.x,e.z)+.05,e.z);g.save();g.globalAlpha=e.life*.85;g.strokeStyle='#c0e9e7';g.lineWidth=1.2;g.beginPath();g.ellipse(center[0],center[1],3+a*18,1.5+a*8,0,0,6.283);g.stroke();g.fillStyle='#e1f7f2';for(let i=0;i<5;i++){let t=i*1.256;g.fillRect(center[0]+Math.cos(t)*a*15,center[1]+Math.sin(t)*a*6-Math.sin(a*Math.PI)*12,2,2)}g.restore();continue}if(e.telegraph){g.save();g.globalAlpha=.55+Math.sin(time*15)*.25;g.strokeStyle='#ffb578';g.lineWidth=2;g.beginPath();g.ellipse(q[0],q[1],e.radius*scale*zoom,e.radius*scale*zoom*.53,0,0,6.283);g.stroke();g.restore();continue}if(e.damage){g.fillStyle=e.color;g.font='bold 15px system-ui';g.textAlign='center';g.fillText('-'+e.damage,q[0],q[1]-25-(1-e.life)*28);continue}g.strokeStyle=e.color;g.lineWidth=3;g.beginPath();g.ellipse(q[0],q[1],(1-e.life)*65+8,(1-e.life)*32+4,0,0,Math.PI*2);g.stroke()}if(night<.4){g.fillStyle='rgba(15,24,65,'+(.4-night)*.6+')';g.fillRect(0,0,W,H)}}
+function learn(s){if(!p.skills.includes(s)){p.skills.push(s);p.active ||= s;if(p.rank==='Ordinary'){p.rank='Awakened';queueProgressionCue('awakening','First awakening',s)}log('Discovered '+s);notify('Ability discovered: '+s);save()}}
+function award(n) {
+  p.xp += Math.round(n*10)/10;
+  let gained = 0;
+  while (p.xp >= p.level*65) {
+    p.xp -= p.level*65;
+    p.level++;
+    p.max += 5;
+    p.hp = p.max;
+    const points = 2 + (p.level%3===0 ? mod('extraPoints') : 0);
+    p.points += points;
+    gained += points;
+    log('Reached level '+p.level);
+  }
+  if (gained) {
+    const detail = '+'+gained+' attribute points';
+    notify('Level '+p.level+' reached · '+detail);
+    queueProgressionCue('level','Level '+p.level,detail,gained);
+  }
+}
 function attack(skill=false){if(!started||!$('dialog').hidden||(skill?p.sc:p.cd)>0)return;let d=catalog[p.active];if(skill&&!d){notify('Discover and equip a skill first.');return}if(skill&&p.mana<manaCost(d)){notify('Not enough mana.');return}if(!skill&&p.stamina<7){notify('Recovering stamina…');return}
  let range=skill?d.range:1.9,targets=mobs.filter(m=>!m.dead&&Math.hypot(m.x-p.x,m.z-p.z)<range).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z));
  let echo=skill&&Math.random()<mod('echo');if(skill){p.sc=d.cd*(1-.02*skillTier(p.active));p.mana-=manaCost(d);p.mastery++;p.uses[p.active]=(p.uses[p.active]||0)+masteryGain();if(p.active==='Wild Instinct')p.stamina=Math.min(100,p.stamina+20);if(p.active==='Guard Stance')p.guardUntil=time+4;if(p.mastery>=30)learn('Greater Resonance');if(['Tide Spark','Verdant Spark','Guard Stance','Bloom Mend','Spirit Bloom','Radiant Aegis'].includes(p.active))p.hp=Math.min(p.max,p.hp+({'Tide Spark':18,'Verdant Spark':12,'Guard Stance':25,'Bloom Mend':30,'Spirit Bloom':50,'Radiant Aegis':42}[p.active]||0));if(!['Stone Spark','Verdant Spark','Crystal Resonance','Greater Resonance','Gale Spark','Grave Echo','Tempest Edge','Astral Pulse','Spectral Tempest','Radiant Aegis','Echo Lance','Obsidian Nova'].includes(p.active))targets=targets.slice(0,1);if(['Gale Spark','Echo Lance'].includes(p.active))targets=targets.slice(0,3)
@@ -606,8 +660,122 @@ function nearby(){return objects.filter(o=>!o.gone&&Math.hypot(o.x-p.x,o.z-p.z)<
 function interact(){if(!started||!$('dialog').hidden)return;let o=nearby();if(!o){notify('Nothing nearby. Explore for shrines, camps and resources.');return}if(o.type==='traveler'||o.type==='caravan'){if(!p.travelerTalks.includes(o.id)){p.travelerTalks.push(o.id);log('Met a wandering traveler');save()}if(o.type==='caravan'){currentTrader=o;openTab('TravelShop')}else openTab('Traveler');return}else if(o.type==='dungeon'){pendingDungeon=o;openTab('Dungeon');return}else if(o.type==='exit'){leaveDungeon();notify('Returned to the surface');return}else if(o.type==='relic'){openTab('Relic');return}else if(o.type==='mentor'){openTab('mentor');return}else if(o.type==='merchant'){openTab('shop');return}else if(o.type==='camp'){openTab('craft');return}else if(o.type==='guild'){openTab('guild');return}else if(o.type==='shrine'){gameAudio.effect('shrine');p.med++;p.hp=Math.min(p.max,p.hp+Math.round(20*(1+mod('shrineHeal'))));p.mana=Math.min(maxMana(),p.mana+Math.round(15*(1+mod('shrineHeal'))));if(p.med>=3){learn(p.affinity+' Spark');if(p.secondAffinity&&p.med>=6)learn(p.secondAffinity+' Spark');if(rankTrials[nextRank()]?.check())openTab('Ascension')}else notify('Meditation '+p.med+'/3 · health and mana restored')}else if(o.type==='loot'){obtainLoot(o.id);o.gone=true;p.looted.push(o.id);award(3)}else if(o.type==='chest'){p.gold+=8;p.shards+=1;if(!p.skills.includes('Guard Stance'))learn('Guard Stance');else notify('Recovered 8 gold and a shard');o.gone=true;p.looted.push(o.id);log('Discovered a forgotten chest');obtainLoot('chest:'+o.id)}else{let key={tree:'wood',herb:'herbs',crystal:'shards',rock:'ore'}[o.type];let amount=Math.random()<mod('extraGather')?2:1;gameAudio.effect(o.type);p[key]+=amount;o.gone=true;p.looted.push(o.id);award(2*(1+mod('gather')));notify('Gathered '+(amount>1?'2× ':'')+o.type);if(p.shards>=5)learn('Crystal Resonance');if(p.herbs>=6)learn('Bloom Mend')}save()}
 const tabs=['Overview','Skills','Evolution','Classes','Ascension','Weapons','Wearables','Journal','Guild'];
 let activeTab='Overview',pendingDungeon=null;
+// Store what each character has already seen. Actionable entries use stable IDs.
+function tabAlertEntries() {
+  const next=nextRank();
+  const contracts=guildContracts();
+  const bonus=guildCompletion(contracts);
+  return {
+    Overview:p.points>0 ? ['points:'+p.level] : [],
+    Skills:p.skills,
+    Evolution:evolutionRecipes.filter(recipe => canEvolve(recipe)||p.skills.includes(recipe.name)).map(recipe =>
+      (p.skills.includes(recipe.name)?'learned:':'ready:')+recipe.name),
+    Classes:p.unlockedClasses.concat(p.secondAwakened?['second-talent']:[]),
+    Ascension:['rank:'+p.rank,...(rankTrials[next]?.check()?['ready:'+next]:[]),...(p.secondAwakened?['second-awakening']:[])],
+    Weapons:p.inventory.filter(item => gear[item]?.slot==='weapon'),
+    Wearables:p.inventory.filter(item => gear[item]&&gear[item].slot!=='weapon'),
+    Guild:contracts.filter(job => !p.quests[guildContractKey(job.id)]&&job.score()>=job.goal).map(job => guildContractKey(job.id))
+      .concat(bonus.ready?['completion:'+bonus.tier]:[])
+  };
+}
+let lastBadgeUpdate = -Infinity;
+let characterUnread = -1;
+function initializeTabAlerts() {
+  if (!p.seenTabAlerts) {
+    const entries=tabAlertEntries();
+    // Existing discoveries are already part of the save. Surface actions the player can take now.
+    p.seenTabAlerts={
+      Skills:[...entries.Skills], Classes:[...entries.Classes], Weapons:[...entries.Weapons], Wearables:[...entries.Wearables],
+      Evolution:entries.Evolution.filter(key => key.startsWith('learned:')),
+      Ascension:entries.Ascension.filter(key => !key.startsWith('ready:'))
+    };
+  }
+  lastBadgeUpdate = -Infinity;
+}
+function unreadTabCount(tab, entries) {
+  return (entries[tab] || []).filter(key => !p.seenTabAlerts[tab]?.includes(key)).length;
+}
+function acknowledgeTab(tab, entries) {
+  if (!unreadTabCount(tab,entries)) return;
+  p.seenTabAlerts[tab]=[...new Set([...(p.seenTabAlerts[tab]||[]),...entries[tab]])];
+  save();
+}
+function updateCharacterBadge(count) {
+  if (count===characterUnread) return;
+  const menu=$('menu');
+  menu.toggleAttribute('data-unread',count>0);
+  if (count) menu.setAttribute('aria-label','Character, '+count+' categories with updates');
+  else menu.removeAttribute('aria-label');
+  characterUnread=count;
+}
 function character(){if(!started)return;openTab('Overview')}
-function openTab(tab){activeTab=tab;$('dialog').hidden=false;let compact=!tabs.includes(tab),title={shop:'Trading Post',craft:'Hearth Camp',mentor:'Wanderer Mentor',guild:'Adventurers Guild',Traveler:'Wandering Adventurer',TravelShop:'Traveling Merchant',QuickSkills:'Select an ability',Dungeon:'Dungeon Entrance',Relic:'Sealed Relic',Waypoints:'Waypoints'}[tab]||tab;$('box').className='panel'+(compact?' compact':'');let h='<div class="sheethead"><small>'+(compact?'LIMITLESS ASCENSION':'CHARACTER JOURNAL · V1.6.1')+'</small><h2>'+title+'</h2>'+(compact?'':'<nav>'+tabs.map(t=>'<button data-tab="'+t+'" class="'+(t===tab?'selected':'')+'">'+t+'</button>').join('')+'</nav>')+'</div><div class="sheetbody">';
+function tabButton(tab,selected,entries) {
+  const count=unreadTabCount(tab,entries);
+  return '<button data-tab="'+tab+'" class="'+(tab===selected?'selected':'')+'" aria-current="'+(tab===selected?'page':'false')+'"'+
+    (count?' aria-label="'+tab+', '+count+' unread"':'')+'>'+tab+(count?'<span class="unread-dot" aria-hidden="true"></span>':'')+'</button>';
+}
+const progressionCues=[];
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let activeProgressionCue=null;
+function resetProgressionFeedback() {
+  progressionCues.length=0;
+  activeProgressionCue=null;
+  $('progressCue').hidden=true;
+}
+function queueProgressionCue(kind,title,detail,points=0) {
+  const pending=kind==='level' ? progressionCues.find(cue => cue.kind==='level') : null;
+  if (pending) {
+    pending.points+=points;
+    pending.title=title;
+    pending.detail='+'+pending.points+' attribute points';
+  } else progressionCues.push({kind,title,detail,points});
+}
+function updateProgressionFeedback(elapsed) {
+  const element=$('progressCue');
+  if ($('dialog').hidden && !document.hidden) {
+    if (activeProgressionCue) activeProgressionCue.age+=elapsed;
+    if (!activeProgressionCue || activeProgressionCue.age>=2.2) {
+      activeProgressionCue=progressionCues.shift()||null;
+      if (activeProgressionCue) {
+        activeProgressionCue.age=0;
+        element.dataset.kind=activeProgressionCue.kind;
+        element.querySelector('strong').textContent=activeProgressionCue.title;
+        element.querySelector('span').textContent=activeProgressionCue.detail;
+      }
+    }
+  }
+  const hidden=!activeProgressionCue||!$('dialog').hidden;
+  if (element.hidden!==hidden) element.hidden=hidden;
+}
+function drawProgressionAura() {
+  if (!activeProgressionCue||reducedMotion.matches) return;
+  const age=activeProgressionCue.age;
+  if (age>=1.15) return;
+  const progress=age/1.15;
+  const awakening=activeProgressionCue.kind==='awakening';
+  const [x,y]=proj(p.x,height(p.x,p.z)+.08,p.z);
+  const radius=scale*(.55+progress*(awakening?2.9:2));
+  g.save();
+  g.strokeStyle=awakening?'#cdb0ff':'#ffe290';
+  g.fillStyle=awakening?'#e9d9ff':'#fff2b9';
+  g.globalAlpha=(1-progress)*.85;
+  g.lineWidth=2.2;
+  g.beginPath();
+  g.ellipse(x,y,radius,radius*.48,0,0,Math.PI*2);
+  g.stroke();
+  const count=settings.quality==='Low'?8:14;
+  for (let i=0;i<count;i++) {
+    const angle=i*Math.PI*2/count+progress*.6;
+    const px=x+Math.cos(angle)*radius*.84;
+    const py=y+Math.sin(angle)*radius*.42-progress*scale*(1+i%3*.3);
+    g.fillRect(px,py,2+(i%3===0),2+(i%3===0));
+  }
+  g.restore();
+}
+function openTab(tab, acknowledge = false){const entries=tabAlertEntries();
+ if (acknowledge || tab==='guild') acknowledgeTab(tab==='guild'?'Guild':tab,entries);
+ updateCharacterBadge(tabs.filter(t=>unreadTabCount(t,entries)).length);
+ activeTab=tab;$('dialog').hidden=false;let compact=!tabs.includes(tab),title={shop:'Trading Post',craft:'Hearth Camp',mentor:'Wanderer Mentor',guild:'Adventurers Guild',Traveler:'Wandering Adventurer',TravelShop:'Traveling Merchant',QuickSkills:'Select an ability',Dungeon:'Dungeon Entrance',Relic:'Sealed Relic',Waypoints:'Waypoints'}[tab]||tab;$('box').className='panel'+(compact?' compact':'');let h='<div class="sheethead"><small>'+(compact?'LIMITLESS ASCENSION':'CHARACTER JOURNAL · V1.6.1')+'</small><h2>'+title+'</h2>'+(compact?'':'<nav>'+tabs.map(t=>tabButton(t,tab,entries)).join('')+'</nav>')+'</div><div class="sheetbody">';
  const row=(title,desc,button='')=>'<div class="row"><div><strong>'+title+'</strong><p>'+desc+'</p></div>'+button+'</div>';
  const b=(action,label)=>'<button data-action="'+action+'">'+label+'</button>';
  const tag=x=>'<span class="tag">'+x+'</span>';
@@ -656,14 +824,14 @@ function openTab(tab){activeTab=tab;$('dialog').hidden=false;let compact=!tabs.i
      (activeWaypoint() ? b('waypoint:clear','Clear waypoint') : '');
  }
  if(tab==='craft'){h+='<p>Rest at the fire or craft equipment from gathered resources.</p>'+row('Rest','Recover all health and mana at the camp.',b('rest','Rest'))+row('Iron Longsword','3 ore + 2 wood',p.inventory.includes('Iron Longsword')?tag('Owned'):p.ore>=3&&p.wood>=2?b('craft:Iron Longsword','Craft'):tag('Need materials'))+row('Runic Blade','8 ore + 4 shards',p.inventory.includes('Runic Blade')?tag('Owned'):p.ore>=8&&p.shards>=4?b('craft:Runic Blade','Craft'):tag('Need materials'))+row('Leather Vest','3 wood + 3 herbs',p.inventory.includes('Leather Vest')?tag('Owned'):p.wood>=3&&p.herbs>=3?b('craft:Leather Vest','Craft'):tag('Need materials'))}
- h+='</div><div class="sheetfoot">'+(compact?'':'<button id="mainMenu">Main menu</button><button id="save">Save</button>')+'<button id="resume">'+(compact?'Close':'Resume')+'</button></div>';$('box').innerHTML=h;$('box').querySelectorAll('[data-tab]').forEach(x=>x.onclick=()=>openTab(x.dataset.tab));$('box').querySelectorAll('[data-action]').forEach(x=>x.onclick=()=>doAction(x.dataset.action));$('resume').onclick=()=>{$('dialog').hidden=true;save()};if(!compact){$('save').onclick=()=>{p.savedAt=Date.now();save();$('dialog').hidden=true;notify('Journey saved')};$('mainMenu').onclick=()=>{p.savedAt=Date.now();save();welcome()}}}
+ h+='</div><div class="sheetfoot">'+(compact?'':'<button id="mainMenu">Main menu</button><button id="save">Save</button>')+'<button id="resume">'+(compact?'Close':'Resume')+'</button></div>';$('box').innerHTML=h;$('box').querySelectorAll('[data-tab]').forEach(x=>x.onclick=()=>openTab(x.dataset.tab,true));$('box').querySelectorAll('[data-action]').forEach(x=>x.onclick=()=>doAction(x.dataset.action));$('resume').onclick=()=>{$('dialog').hidden=true;save()};if(!compact){$('save').onclick=()=>{p.savedAt=Date.now();save();$('dialog').hidden=true;notify('Journey saved')};$('mainMenu').onclick=()=>{p.savedAt=Date.now();save();welcome()}}}
 function doAction(a){let [op,k]=a.split(':');if(op==='waypoint'){
   if(k==='options'){openTab('Waypoints');return;}
   if(k==='clear') setWaypoint(null);
   else {const [x,z]=k.split(',').map(Number);setWaypoint({x,z});}
   $('dialog').hidden=true;
   return;
-}if(op==='enterDungeon'){if(pendingDungeon){enterDungeon(pendingDungeon);$('dialog').hidden=true}return}if(op==='claimRelic'){claimRelic();openTab('Relic');return}if(op==='class'&&isSettlement(p.x,p.z)&&p.unlockedClasses.includes(k)){p.class=k;p.mana=Math.min(p.mana,maxMana());log('Equipped class: '+k)}if(op==='ascend'){let next=nextRank();if(rankTrials[next]?.check()&&nearby()?.type==='shrine'){p.rank=next;syncTalentProgress();log('Rank advanced: '+next);notify('Awakened as '+next)}}if(op==='evolve'){let r=evolutionRecipes.find(r=>r.name===k);if(r&&canEvolve(r)){p.shards-=r.shards;learn(r.name);log('Advanced ability: '+r.name)}}if(op==='stat'&&p.points){p.points--;p[k]++;if(k==='vit'){p.max+=10;p.hp+=10}}if(op==='heal'&&p.herbs){p.herbs--;p.hp=Math.min(p.max,p.hp+Math.round(35*(1+mod('herbHeal'))))}if(op==='equipSkill')p.active=k;if(op==='equip'&&p.inventory.includes(k))p.equipped[gear[k].slot]=k;if(op==='buy'&&(activeTab==='shop'||activeTab==='TravelShop')&&shopStock(activeTab).stock.includes(k)&&!p.inventory.includes(k)&&p.gold>=merchantPrice(k)){p.gold-=merchantPrice(k);p.inventory.push(k);log('Purchased '+k)}if(op==='buyHerb'&&p.gold>=merchantPrice('herb')){p.gold-=merchantPrice('herb');p.herbs++}if(op==='mentor'&&p.swings>=10)learn('Blade Rhythm');if(op==='quest'&&!p.quests[k]&&((k==='kills'&&p.kills>=5)||(k==='ore'&&p.ore>=3))){p.quests[k]=true;p.gold+=k==='kills'?20:12;award(15);log('Completed '+k+' request')}if(op==='guild')claimGuildReward(k);if(op==='rest'){p.hp=p.max;p.mana=maxMana();p.stamina=100}if(op==='craft'&&!p.inventory.includes(k)){let recipe={'Iron Longsword':{ore:3,wood:2},'Runic Blade':{ore:8,shards:4},'Leather Vest':{wood:3,herbs:3}}[k];if(Object.entries(recipe).every(([a,n])=>p[a]>=n)){if(Math.random()>=mod('conserve'))Object.entries(recipe).forEach(([a,n])=>p[a]-=n);else notify('Natural Blacksmith conserved the crafting materials');p.inventory.push(k);p.crafts++;log('Crafted '+k)}}save();openTab(activeTab)}
+}if(op==='enterDungeon'){if(pendingDungeon){enterDungeon(pendingDungeon);$('dialog').hidden=true}return}if(op==='claimRelic'){claimRelic();openTab('Relic');return}if(op==='class'&&isSettlement(p.x,p.z)&&p.unlockedClasses.includes(k)){p.class=k;p.mana=Math.min(p.mana,maxMana());log('Equipped class: '+k)}if(op==='ascend'){let next=nextRank();if(rankTrials[next]?.check()&&nearby()?.type==='shrine'){p.rank=next;queueProgressionCue('awakening','Awakened as '+next,'Ascension rank advanced');syncTalentProgress();log('Rank advanced: '+next);notify('Awakened as '+next)}}if(op==='evolve'){let r=evolutionRecipes.find(r=>r.name===k);if(r&&canEvolve(r)){p.shards-=r.shards;learn(r.name);log('Advanced ability: '+r.name)}}if(op==='stat'&&p.points){p.points--;p[k]++;if(k==='vit'){p.max+=10;p.hp+=10}}if(op==='heal'&&p.herbs){p.herbs--;p.hp=Math.min(p.max,p.hp+Math.round(35*(1+mod('herbHeal'))))}if(op==='equipSkill')p.active=k;if(op==='equip'&&p.inventory.includes(k))p.equipped[gear[k].slot]=k;if(op==='buy'&&(activeTab==='shop'||activeTab==='TravelShop')&&shopStock(activeTab).stock.includes(k)&&!p.inventory.includes(k)&&p.gold>=merchantPrice(k)){p.gold-=merchantPrice(k);p.inventory.push(k);log('Purchased '+k)}if(op==='buyHerb'&&p.gold>=merchantPrice('herb')){p.gold-=merchantPrice('herb');p.herbs++}if(op==='mentor'&&p.swings>=10)learn('Blade Rhythm');if(op==='quest'&&!p.quests[k]&&((k==='kills'&&p.kills>=5)||(k==='ore'&&p.ore>=3))){p.quests[k]=true;p.gold+=k==='kills'?20:12;award(15);log('Completed '+k+' request')}if(op==='guild')claimGuildReward(k);if(op==='rest'){p.hp=p.max;p.mana=maxMana();p.stamina=100}if(op==='craft'&&!p.inventory.includes(k)){let recipe={'Iron Longsword':{ore:3,wood:2},'Runic Blade':{ore:8,shards:4},'Leather Vest':{wood:3,herbs:3}}[k];if(Object.entries(recipe).every(([a,n])=>p[a]>=n)){if(Math.random()>=mod('conserve'))Object.entries(recipe).forEach(([a,n])=>p[a]-=n);else notify('Natural Blacksmith conserved the crafting materials');p.inventory.push(k);p.crafts++;log('Crafted '+k)}}save();openTab(activeTab)}
 function enemyStrike(m,duration,cast=false){let a=proj(m.x,0,m.z),b=proj(p.x,0,p.z);m.anim={start:time,until:time+duration,dir:Math.atan2(b[1]-a[1],b[0]-a[0]),cast};effects.push({x:m.x,z:m.z,tx:p.x,tz:p.z,life:1,visual:cast?'bolt':'slash',color:cast?'#eaa9ff':'#ff9a82'})}
 function tick(dt){if(!started||!$('dialog').hidden)return;if(attackHeld&&p.cd<=0&&p.stamina>=7)attack();if(skillHeld&&p.sc<=0&&p.active&&p.mana>=manaCost(catalog[p.active]))attack(true);time+=dt;p.combat=Math.max(0,p.combat-dt);p.mana=Math.min(maxMana(),p.mana+dt*1.8*(1+mod('regen')));p.stamina=Math.min(100,p.stamina+dt*13*(1+mod('stamina')));let region=biome(p.x,p.z);if(!p.dungeon&&!p.seen.includes(region)){p.seen.push(region);log('Discovered '+region);notify('Discovered '+region)}p.cd=Math.max(0,p.cd-dt);p.sc=Math.max(0,p.sc-dt);let u=clamp((keys.d?1:0)-(keys.a?1:0)+joyX,-1,1),v=clamp((keys.s?1:0)-(keys.w?1:0)+joyY,-1,1),l=Math.max(1,Math.hypot(u,v));if(u!==0)facing=u<0;let prevX=p.x,prevZ=p.z,prevHP=p.hp;p.x+=(u*cos+v*sin)*dt*5*(1+mod('speed')+(time<p.phantomUntil?mod('phantom'):0))*(inWater(p.x,p.z)?waterMultiplier():1)/l;p.z+=(-u*sin+v*cos)*dt*5*(1+mod('speed')+(time<p.phantomUntil?mod('phantom'):0))*(inWater(p.x,p.z)?waterMultiplier():1)/l;if(p.dungeon&&!walkable(p.x,p.z)){if(walkable(p.x,prevZ))p.z=prevZ;else if(walkable(prevX,p.z))p.x=prevX;else{p.x=prevX;p.z=prevZ}}if(inWater(p.x,p.z)&&Math.hypot(p.x-prevX,p.z-prevZ)>.001){splashTimer-=dt;if(splashTimer<=0){splash(p.x,p.z);splashTimer=.19}}else splashTimer=0;generate();updateWorld(dt);for(let m of mobs){if(m.dead)continue;let dx=p.x-m.x,dz=p.z-m.z,d=Math.hypot(dx,dz),data=p.dungeon?dungeonMobData[m.kind]:null;
  if(data){m.cd-=dt;if(m.windup>0){m.windup-=dt;if(m.windup<=0){enemyStrike(m,.35,!!data.ranged);if(Math.hypot(p.x-m.targetX,p.z-m.targetZ)<m.radius){p.combat=5;let hit=Math.max(1,(p.difficulty==='Easy'?Math.ceil(data.damage*.55):data.damage)-(gear[p.equipped.armor]?.def||0)-mod('def'));p.hp-=hit;effects.push({x:p.x,z:p.z,life:1,color:'#ff9b85',damage:hit})}m.cd=data.cd}continue}if(d<9&&d>data.range*.8){let x=m.x+dx/d*dt*data.speed,z=m.z+dz/d*dt*data.speed;if(walkable(x,z)){m.x=x;m.z=z}}if(d<data.range&&m.cd<0){m.windup=data.boss?.75:data.ranged?.55:.3;let a=proj(m.x,0,m.z),b=proj(p.x,0,p.z);m.anim={start:time,until:time+m.windup,dir:Math.atan2(b[1]-a[1],b[0]-a[0]),cast:!!data.ranged};m.targetX=p.x;m.targetZ=p.z;m.radius=data.boss?1.8:data.ranged?1.1:.95;effects.push({x:p.x,z:p.z,life:1,telegraph:true,radius:m.radius,duration:m.windup})}continue}
@@ -796,7 +964,14 @@ document.addEventListener('visibilitychange', () => {
   attackHeld = skillHeld = false;
 });
 $('chooseSkill').onclick=quickSkills;$('returnCamp').onclick=travelCamp;
-let audioCheck=0;function frame(t){let dt=Math.min(.04,(t-last)/1000||0);last=t;tick(dt);if(!$('dialog').hidden&&(activeTab==='shop'||activeTab==='TravelShop'))updateShopCountdown();if(started && t>=audioCheck){audioCheck=t+65;let proximity=0;for(const o of objects)if(!o.gone&&o.type==="shrine")proximity=Math.max(proximity,1-Math.hypot(o.x-p.x,o.z-p.z)/9);gameAudio.tick(!!p.dungeon,proximity)}draw();$('fill').style.width=100*p.hp/p.max+'%';$('rank').textContent=(locationName())+' · '+p.rank+' · LV '+p.level;$('stats').textContent=Math.ceil(p.hp)+'/'+p.max+' HP · '+p.gold+' gold';$('notice').textContent=noticeT>0?notice:'Explore freely · '+p.affinity+' affinity';if(started){$('returnCamp').disabled=!canTravel();$('returnCamp').textContent=p.dungeon?'Exit dungeon':!canTravel()?'Combat nearby':'Return to camp';$('returnCamp').title=p.dungeon?'Use the dungeon entrance to leave first.':!canTravel()?'Move away from enemies and wait for combat to end.':'Travel immediately to Hearth Camp';$('substats').textContent='MP '+Math.floor(p.mana)+'/'+maxMana()+' · STA '+Math.floor(p.stamina)+' · XP '+Math.floor(p.xp)+'/'+p.level*65;$('skill').textContent=p.active?p.active+' ('+Math.ceil(p.sc)+')':'Skill';$('objective').textContent=p.dungeon?'Dungeon · '+mobs.filter(m=>!m.dead).length+' guardians remain':p.skills.length?'Explore freely · Level '+p.level+' · '+p.kills+' defeated':'Discover your potential · Find a shrine, chest, or mentor';let o=nearby();$('near').textContent=o?'Interact: '+objectName(o):'';$('interact').classList?.toggle('ready',!!o);mapDraw()}requestAnimationFrame(frame)}
+let audioCheck=0;function frame(t){const elapsed=Math.max(0,(t-last)/1000||0);last=t;tick(Math.min(.04,elapsed));if(started){
+  if(t-lastBadgeUpdate>=250){
+    lastBadgeUpdate=t;
+    const entries=tabAlertEntries();
+    updateCharacterBadge(tabs.filter(tab=>unreadTabCount(tab,entries)).length);
+  }
+  updateProgressionFeedback(Math.min(.25,elapsed));
+}if(!$('dialog').hidden&&(activeTab==='shop'||activeTab==='TravelShop'))updateShopCountdown();if(started && t>=audioCheck){audioCheck=t+65;let proximity=0;for(const o of objects)if(!o.gone&&o.type==="shrine")proximity=Math.max(proximity,1-Math.hypot(o.x-p.x,o.z-p.z)/9);gameAudio.tick(!!p.dungeon,proximity)}draw();$('fill').style.width=100*p.hp/p.max+'%';$('rank').textContent=(locationName())+' · '+p.rank+' · LV '+p.level;$('stats').textContent=Math.ceil(p.hp)+'/'+p.max+' HP · '+p.gold+' gold';$('notice').textContent=noticeT>0?notice:'Explore freely · '+p.affinity+' affinity';if(started){$('returnCamp').disabled=!canTravel();$('returnCamp').textContent=p.dungeon?'Exit dungeon':!canTravel()?'Combat nearby':'Return to camp';$('returnCamp').title=p.dungeon?'Use the dungeon entrance to leave first.':!canTravel()?'Move away from enemies and wait for combat to end.':'Travel immediately to Hearth Camp';$('substats').textContent='MP '+Math.floor(p.mana)+'/'+maxMana()+' · STA '+Math.floor(p.stamina)+' · XP '+Math.floor(p.xp)+'/'+p.level*65;$('skill').textContent=p.active?p.active+' ('+Math.ceil(p.sc)+')':'Skill';$('objective').textContent=p.dungeon?'Dungeon · '+mobs.filter(m=>!m.dead).length+' guardians remain':p.skills.length?'Explore freely · Level '+p.level+' · '+p.kills+' defeated':'Discover your potential · Find a shrine, chest, or mentor';let o=nearby();$('near').textContent=o?'Interact: '+objectName(o):'';$('interact').classList?.toggle('ready',!!o);mapDraw()}requestAnimationFrame(frame)}
 function resize() {
   const bounds = c.getBoundingClientRect();
   const density = Math.min(devicePixelRatio, settings.quality === 'Low' ? 1 : 1.5);
