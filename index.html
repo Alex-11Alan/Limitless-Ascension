@@ -167,6 +167,13 @@ body {
 #progressCue[data-kind="awakening"] { border-color: #b2a4ef; color: #e4d8ff; }
 #progressCue strong { display: block; font: bold 19px Georgia, serif; }
 #progressCue span { font-size: 12px; }
+#box .code-panel { border-top: 1px solid #53665c; padding-top: 10px; }
+#box .code-entry { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-flow: column; grid-auto-columns: auto; gap: 8px; }
+#box .code-entry button { width: auto; min-height: 40px; text-align: center; }
+#box .code-status { display: block; margin-top: 5px; }
+#box .code-status:empty { display: none; }
+#box .starting-choices { display: grid; gap: 8px; margin: 12px 0; padding: 10px; border: 1px solid #61766c; border-radius: 8px; min-width: 0; }
+#box .starting-choices legend { padding: 0 4px; color: #f3dab0; font-size: 13px; }
 </style></head><body><canvas id="game" width="589" height="1042"></canvas><div id="hud"><div class="panel"><h1>LIMITLESS ASCENSION</h1><small id="rank">Hearthstead · Ordinary · LV 1</small><div id="hp"><i id="fill" style="width: 100%;"></i></div><span id="stats">100/100 HP · 0 gold</span><div id="substats"></div></div><div><div class="top-actions"><button id="menu">Character</button><button id="camera">View</button></div><div id="mapwrap"><canvas id="map" width="144" height="144" tabindex="0" role="button" aria-label="Minimap. Tap to set a waypoint or press Enter for waypoint options."></canvas><div id="maplabel">Current location</div><div id="mapcoords"></div></div><button id="returnCamp">Return to camp</button></div></div><div id="messages"><div id="notice">Explore freely · Stone affinity</div><div id="objective"></div></div><div id="near"></div><div id="controls"><div id="joystick" role="application" aria-label="Movement joystick"><div id="stick" style="transform: translate(-50%, -50%);"></div></div><div id="actions"><button id="auto">Auto: off</button><button id="interact">Interact</button><button id="skill">Skill</button><button id="attack">Attack</button><button id="chooseSkill">Select skill</button></div></div><div id="tip">Drag joystick · WASD · Space attack · E interact · Q skill · Tap map to mark</div><div id="progressCue" role="status" aria-live="polite" hidden><strong></strong><span></span></div><div id="dialog"><div id="box" class="panel welcome"></div></div>
 <script>// Original score and environmental sounds synthesized at playback.
 const gameAudio = (() => {
@@ -511,13 +518,106 @@ function atk(){return 5+p.level*1.2+p.str*2+(gear[p.equipped.weapon]?.atk||0)+mo
 function log(s){p.journal.unshift(s);p.journal=p.journal.slice(0,30)}
 function start(old){resetProgressionFeedback();p=old||draft||freshCharacter();seed=p.seed;activeSlot=p.slot||'legacy';p.slot=activeSlot;let newJourney=p.mana==null;hydrate();initializeTabAlerts();if(newJourney)p.mana=maxMana();objects=[];mobs=[];effects=[];playerPose=null;attackHeld=skillHeld=false;chunks.clear();mapTexture=null;mapMode='';p.savedAt=Date.now();auto=!!settings.auto;$('auto').textContent='Auto: '+(auto?'on':'off');if(p.dungeon)buildDungeon();else generate();started=true;$('dialog').hidden=true;releaseJoy();notify('Welcome, '+p.name+'. Explore the wilds.');save()}
 function menuHeader(title,sub){return '<div class="titlehero"><small>LIMITLESS ASCENSION · V1.6.1</small><h1>'+title+'</h1><p>'+sub+'</p></div>'}
-function welcome(){started=false;resetProgressionFeedback();updateCharacterBadge(0);attackHeld=skillHeld=false;for(let k in keys)keys[k]=false;releaseJoy();$('dialog').hidden=false;$('box').className='panel welcome';let r=roster(),count=Object.keys(r).length;$('box').innerHTML=menuHeader('Limitless Ascension','An ordinary beginning. An extraordinary potential.')+'<div class="menuactions">'+(count?'<button class="primary" id="continue">Continue journey · '+count+' character'+(count===1?'':'s')+'</button>':'')+'<button id="new" '+(!count?'class="primary"':'')+'>Create new character</button><button id="settings">Settings</button><small class="subtle">Your progress is saved locally on this device.</small></div>';$('new').onclick=()=>{draft=freshCharacter();showCreator()};if(count)$('continue').onclick=showSaves;$('settings').onclick=showSettings}
+const creatorCode = 'AWAKEN';
+let creatorChoicesEnabled = false;
+function welcome() {
+  started=false;
+  resetProgressionFeedback();
+  updateCharacterBadge(0);
+  attackHeld=skillHeld=false;
+  for (const key in keys) keys[key]=false;
+  releaseJoy();
+  $('dialog').hidden=false;
+  $('box').className='panel welcome';
+  const count=Object.keys(roster()).length;
+  $('box').innerHTML=menuHeader('Limitless Ascension','An ordinary beginning. An extraordinary potential.')+
+    '<div class="menuactions">'+(count?'<button class="primary" id="continue">Continue journey · '+count+' character'+(count===1?'':'s')+'</button>':'')+
+    '<button id="new" '+(!count?'class="primary"':'')+'>Create new character</button>'+
+    '<button id="settings">Settings</button>'+
+    '<form id="codeForm" class="code-panel"><label for="cheatCode">Code:</label>'+
+    '<div class="code-entry"><input id="cheatCode" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="codeStatus">'+
+    '<button type="submit">Apply</button><button type="button" id="clearCode"'+(creatorChoicesEnabled?'':' hidden')+'>Clear</button></div>'+
+    '<small id="codeStatus" class="code-status" role="status">'+(creatorChoicesEnabled?'Starting potential choices enabled.':'')+'</small></form>'+
+    '<small class="subtle">Your progress is saved locally on this device.</small></div>';
+  $('codeForm').onsubmit=event=>{
+    event.preventDefault();
+    if ($('cheatCode').value.trim().toUpperCase()!==creatorCode) {
+      $('codeStatus').textContent='Code not recognized.';
+      return;
+    }
+    creatorChoicesEnabled=true;
+    $('clearCode').hidden=false;
+    $('cheatCode').value='';
+    $('cheatCode').blur();
+    $('codeStatus').textContent='Starting potential choices enabled for new characters.';
+  };
+  $('clearCode').onclick=()=>{
+    creatorChoicesEnabled=false;
+    $('cheatCode').value='';
+    $('cheatCode').focus({preventScroll:true});
+    $('clearCode').hidden=true;
+    $('codeStatus').textContent='Starting potential will be rolled normally.';
+  };
+  $('new').onclick=()=>{draft=freshCharacter();showCreator()};
+  if(count) $('continue').onclick=showSaves;
+  $('settings').onclick=showSettings;
+}
 function showSaves(){let entries=Object.entries(roster()).sort((a,b)=>(b[1].savedAt||0)-(a[1].savedAt||0));$('box').innerHTML=menuHeader('Choose your character','Continue a saved journey.')+'<div class="menuactions">'+entries.map(([id,a])=>'<div class="savecard"><strong>'+esc(a.name||'Wanderer')+'</strong><small>Level '+a.level+' · '+esc(a.rank)+' · '+esc(a.affinity)+' affinity</small><button data-slot="'+esc(id)+'">Continue</button></div>').join('')+'<button id="backMain">Back</button></div>';$('box').querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{let r=roster();if(r[b.dataset.slot])start(r[b.dataset.slot])});$('backMain').onclick=welcome}
 const hairColors=[['Dark brown','#403b36'],['Black','#292b35'],['Chestnut','#8b5140'],['Blond','#d6b57a'],['Silver','#c3d1d1'],['Emerald','#326d55'],['Violet','#755b88']];
 const skinColors=[['Porcelain','#f7d7b9'],['Light','#edc8a3'],['Warm','#ce9c78'],['Tan','#b97d5a'],['Deep','#80563e']];
 const coatColors=[['Blue','#365b67'],['Forest','#45694f'],['Crimson','#854a50'],['Slate','#4e4d62'],['Gold','#9b7d43'],['Ivory','#989d91']];
 function colorOpts(arr,value){return arr.map(([n,v])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+n+'</option>').join('')}
-function showCreator(){let t=talentCatalog.find(t=>t.name===draft.talents[0]);$('box').innerHTML=menuHeader('Create your character','Choose your appearance. Your potential has already been rolled.')+'<div class="sheetbody"><div class="creator"><canvas id="previewSprite" width="96" height="120"></canvas><div><strong>Ordinary wanderer</strong><p class="subtle">No starting supernatural abilities. Awaken your magic by exploring the world.</p></div></div><div class="formgrid"><label class="wide">Character name<input id="charName" maxlength="24" value="'+esc(draft.name)+'" autocomplete="off"></label><label>Hairstyle<select id="hairStyle">'+['Short','Swept','Spiky','Long'].map(n=>'<option '+(draft.look.hair===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Hair color<select id="hairColor">'+colorOpts(hairColors,draft.look.hairColor)+'</select></label><label>Skin tone<select id="skinTone">'+colorOpts(skinColors,draft.look.skin)+'</select></label><label>Clothing<select id="coatColor">'+colorOpts(coatColors,draft.look.coat)+'</select></label><label class="wide">Difficulty<select id="difficulty">'+['Normal','Easy','Hard'].map(n=>'<option '+(draft.difficulty===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div><div class="potential"><small>INNATE POTENTIAL</small><strong style="color:'+(rarityTable.find(r=>r.name===t.rarity)?.color||'#e8dcb8')+'">'+t.name+' · '+t.rarity+'</strong><p>'+t.desc+'</p><strong>'+draft.affinity+(draft.talents.includes('Dual Affinity')?' + '+secondAffinityFor(draft.affinity,draft.seed):'')+' affinity · Aptitude '+draft.apt+'/5</strong><p>Latent ability: '+draft.affinity+' Spark'+(draft.talents.includes('Dual Affinity')?' + '+secondAffinityFor(draft.affinity,draft.seed)+' Spark':'')+' · unlock through meditation.<br>Mastery speed: '+(100+(draft.apt-1)*5)+'% (aptitude). Highest skill tier: '+masteryTiers.filter(t=>t.apt<=draft.apt).at(-1).name+'.</p></div></div><div class="sheetfoot"><button id="backMain">Back</button><button id="beginJourney">Enter world</button></div>';let refresh=()=>{draft.name=$('charName').value.trim().slice(0,24)||'Wanderer';draft.look={hair:$('hairStyle').value,hairColor:$('hairColor').value,skin:$('skinTone').value,coat:$('coatColor').value};draft.difficulty=$('difficulty').value;let cv=$('previewSprite'),ctx=cv.getContext('2d');ctx.clearRect(0,0,96,120);ctx.imageSmoothingEnabled=false;ctx.drawImage(sprite('player',0,false,'idle',draft.look),9,9,78,98)};for(let id of ['charName','hairStyle','hairColor','skinTone','coatColor','difficulty'])$(id).oninput=refresh;$('backMain').onclick=welcome;$('beginJourney').onclick=()=>{refresh();start(draft);draft=null};refresh()}
+function startingPotentialSummary() {
+  const innate=talentByName[draft.talents[0]];
+  const second=draft.talents.includes('Dual Affinity') ? secondAffinityFor(draft.affinity,draft.seed) : null;
+  const aptitudeTier=masteryTiers.filter(t=>t.apt<=draft.apt).at(-1);
+  return '<small>INNATE POTENTIAL</small><strong style="color:'+
+    (rarityTable.find(r=>r.name===innate.rarity)?.color||'#e8dcb8')+'">'+innate.name+' · '+innate.rarity+'</strong><p>'+innate.desc+
+    '</p><strong>'+draft.affinity+(second?' + '+second:'')+' affinity · Aptitude '+draft.apt+'/5</strong><p>Latent ability: '+
+    draft.affinity+' Spark'+(second?' + '+second+' Spark':'')+' · unlock through meditation.<br>Mastery speed: '+
+    (100+(draft.apt-1)*5)+'% (aptitude). Highest skill tier: '+aptitudeTier.name+'.</p>';
+}
+function startingPotentialChoices() {
+  const options=values=>'<option value="">Random</option>'+values.map(([value,label])=>
+    '<option value="'+esc(value)+'">'+esc(label)+'</option>').join('');
+  return '<fieldset class="starting-choices"><legend>Starting potential</legend>'+
+    '<label>Innate talent<select id="startingTalent">'+options(talentCatalog.map(t=>[t.name,t.name+' · '+t.rarity]))+'</select></label>'+
+    '<label>Starting affinity<select id="startingAffinity">'+options(talents.map(name=>[name,name]))+'</select></label>'+
+    '<label>Aptitude<select id="startingAptitude">'+options([1,2,3,4,5].map(value=>[value,value+' / 5']))+'</select></label>'+
+    '</fieldset>';
+}
+function showCreator() {
+  const rolled={talent:draft.talents[0],affinity:draft.affinity,aptitude:draft.apt};
+  $('box').innerHTML=menuHeader('Create your character',creatorChoicesEnabled?
+    'Choose your appearance and starting potential.':'Choose your appearance. Your potential has already been rolled.')+'<div class="sheetbody"><div class="creator"><canvas id="previewSprite" width="96" height="120"></canvas><div><strong>Ordinary wanderer</strong><p class="subtle">No starting supernatural abilities. Awaken your magic by exploring the world.</p></div></div><div class="formgrid"><label class="wide">Character name<input id="charName" maxlength="24" value="'+esc(draft.name)+'" autocomplete="off"></label><label>Hairstyle<select id="hairStyle">'+['Short','Swept','Spiky','Long'].map(n=>'<option '+(draft.look.hair===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Hair color<select id="hairColor">'+colorOpts(hairColors,draft.look.hairColor)+'</select></label><label>Skin tone<select id="skinTone">'+colorOpts(skinColors,draft.look.skin)+'</select></label><label>Clothing<select id="coatColor">'+colorOpts(coatColors,draft.look.coat)+'</select></label><label class="wide">Difficulty<select id="difficulty">'+['Normal','Easy','Hard'].map(n=>'<option '+(draft.difficulty===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'+
+    (creatorChoicesEnabled?startingPotentialChoices():'')+'<div class="potential" id="startingSummary"></div></div>'+
+    '<div class="sheetfoot"><button id="backMain">Back</button><button id="beginJourney">Enter world</button></div>';
+  function refreshAppearance() {
+    draft.name=$('charName').value.trim().slice(0,24)||'Wanderer';
+    draft.look={hair:$('hairStyle').value,hairColor:$('hairColor').value,skin:$('skinTone').value,coat:$('coatColor').value};
+    draft.difficulty=$('difficulty').value;
+    const ctx=$('previewSprite').getContext('2d');
+    ctx.clearRect(0,0,96,120);
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(sprite('player',0,false,'idle',draft.look),9,9,78,98);
+  }
+  function refreshPotential() {
+    if (creatorChoicesEnabled) {
+      draft.talents=[$('startingTalent').value||rolled.talent];
+      draft.affinity=$('startingAffinity').value||rolled.affinity;
+      draft.apt=Number($('startingAptitude').value)||rolled.aptitude;
+    }
+    $('startingSummary').innerHTML=startingPotentialSummary();
+  }
+  for (const id of ['charName','hairStyle','hairColor','skinTone','coatColor','difficulty']) $(id).oninput=refreshAppearance;
+  if (creatorChoicesEnabled) {
+    for (const id of ['startingTalent','startingAffinity','startingAptitude']) $(id).onchange=refreshPotential;
+  }
+  $('backMain').onclick=welcome;
+  $('beginJourney').onclick=()=>{refreshAppearance();refreshPotential();start(draft);draft=null};
+  refreshAppearance();
+  refreshPotential();
+}
 function showSettings(){$('box').innerHTML=menuHeader('Settings','Adjust the experience for your device.')+'<div class="sheetbody"><div class="formgrid"><label class="wide">Sound volume<input aria-label="Sound volume" type="range" min="0" max="100" value="'+gameAudio.volume+'" oninput="gameAudio.change(this.value)"></label><label class="wide">Graphics quality<select id="quality"><option '+(settings.quality==='Normal'?'selected':'')+'>Normal</option><option '+(settings.quality==='Low'?'selected':'')+'>Low</option></select></label><label class="wide">Starting auto attack<select id="defaultAuto"><option '+(!settings.auto?'selected':'')+'>Off</option><option '+(settings.auto?'selected':'')+'>On</option></select></label></div><p>Low graphics reduces render resolution and visual particles.</p></div><div class="sheetfoot"><button id="backMain">Back</button><button id="saveSettings">Save settings</button></div>';$('backMain').onclick=welcome;$('saveSettings').onclick=()=>{settings={quality:$('quality').value,auto:$('defaultAuto').value==='On'};writeJSON('limitless-settings',settings);resize();welcome()}}
 function generate(){if(p.dungeon)return;let cx=Math.floor(p.x/16),cz=Math.floor(p.z/16);for(let key of chunks){let [a,b]=key.split(',').map(Number);if(Math.abs(a-cx)>3||Math.abs(b-cz)>3){chunks.delete(key);objects=objects.filter(o=>!o.id?.startsWith(key+':')&&o.id!=='crypt:'+key);mobs=mobs.filter(m=>m.id!==key)}}for(let a=cx-3;a<=cx+3;a++)for(let b=cz-3;b<=cz+3;b++){let k=a+','+b;if(chunks.has(k))continue;chunks.add(k);for(let i=0;i<12;i++){let x=a*16+hash(a*19+i,b)*16,z=b*16+hash(a,b*19+i)*16;if(isSettlement(x,z)||riverDistance(x,z)<3.1||Math.abs(z)<1.6||Math.abs(x)<1.3)continue;let r=hash(a+i*17,b-i*13);objects.push({x,z,type:r<.50?'tree':r<.67?'rock':r<.80?'herb':r<.91?'crystal':r<.955?'shrine':r<.982?'chest':'loot',id:k+':'+i,gone:p.looted?.includes(k+':'+i)})}if(Math.hypot(a,b)>1&&hash(a*37,b*21)>.78){let x=a*16+11,z=b*16+4;if(riverDistance(x,z)>5)objects.push({x,z,homeX:x,homeZ:z,phase:hash(a,b)*6.28,id:k+':traveler',type:hash(b*6,a*8)>.55?'caravan':'traveler'})}if(Math.hypot(a,b)>2&&hash(a*7,b*11)>.89){let id='crypt:'+k,x=a*16+5,z=b*16+5;if(riverDistance(x,z)>4)objects.push({x,z,type:'dungeon',id,tier:Math.hypot(a,b)>7?3:2})}if(hash(a,b)>.23&&Math.hypot(a*16+8,b*16+8)>17){let x=a*16+8,z=b*16+8,dist=Math.hypot(x,z),kind=dist>45&&hash(a*29,b*17)>.94?'Riftborn Beast':biome(x,z)==='Frostglass Highlands'?'Frost Stag':biome(x,z)==='Sunspire Expanse'?'Sunscale Drake':biome(x,z)==='Ashen Moor'&&hash(a*8,b*3)>.55?'Ashling':dist>55&&hash(b,a)>.70?'Stoneguard':hash(b,a)>.5?'Mosswolf':'Wisp',hp=kind==='Riftborn Beast'?85:kind==='Frost Stag'?54:kind==='Sunscale Drake'?65:kind==='Ashling'?38:kind==='Stoneguard'?60:kind==='Mosswolf'?30:24; mobs.push({x,z,hp,max:hp,cd:0,kind,rare:kind==='Riftborn Beast',homeX:x,homeZ:z,id:k,dead:p.defeated?.includes(k)})}}if(!objects.some(o=>o.type==='mentor'))objects.push({x:3,z:4,type:'mentor',id:'mentor'},{x:-4,z:1,type:'shrine',id:'home-shrine'},{x:6,z:-5,type:'merchant',id:'merchant'},{x:-6,z:-5,type:'camp',id:'camp'},{x:6,z:7,type:'guild',id:'guild'},{x:16,z:5,type:'dungeon',id:'crypt:starter',tier:1},{x:8,z:0,type:'chest',id:'starter-chest',gone:p.looted?.includes('starter-chest')})}
 const dungeonNames=['','Mossveil Crypt','Echoing Vault','Obsidian Sanctum'];
@@ -825,13 +925,28 @@ function openTab(tab, acknowledge = false){const entries=tabAlertEntries();
  }
  if(tab==='craft'){h+='<p>Rest at the fire or craft equipment from gathered resources.</p>'+row('Rest','Recover all health and mana at the camp.',b('rest','Rest'))+row('Iron Longsword','3 ore + 2 wood',p.inventory.includes('Iron Longsword')?tag('Owned'):p.ore>=3&&p.wood>=2?b('craft:Iron Longsword','Craft'):tag('Need materials'))+row('Runic Blade','8 ore + 4 shards',p.inventory.includes('Runic Blade')?tag('Owned'):p.ore>=8&&p.shards>=4?b('craft:Runic Blade','Craft'):tag('Need materials'))+row('Leather Vest','3 wood + 3 herbs',p.inventory.includes('Leather Vest')?tag('Owned'):p.wood>=3&&p.herbs>=3?b('craft:Leather Vest','Craft'):tag('Need materials'))}
  h+='</div><div class="sheetfoot">'+(compact?'':'<button id="mainMenu">Main menu</button><button id="save">Save</button>')+'<button id="resume">'+(compact?'Close':'Resume')+'</button></div>';$('box').innerHTML=h;$('box').querySelectorAll('[data-tab]').forEach(x=>x.onclick=()=>openTab(x.dataset.tab,true));$('box').querySelectorAll('[data-action]').forEach(x=>x.onclick=()=>doAction(x.dataset.action));$('resume').onclick=()=>{$('dialog').hidden=true;save()};if(!compact){$('save').onclick=()=>{p.savedAt=Date.now();save();$('dialog').hidden=true;notify('Journey saved')};$('mainMenu').onclick=()=>{p.savedAt=Date.now();save();welcome()}}}
-function doAction(a){let [op,k]=a.split(':');if(op==='waypoint'){
+function spendAttribute(key) {
+  if (!p.points || !['str','vit','int'].includes(key)) return;
+  const box=$('box');
+  const scrollTop=box.querySelector('.sheetbody').scrollTop;
+  const selector='[data-action="stat:'+key+'"]';
+  const hadFocus=document.activeElement===box.querySelector(selector);
+  p.points--;
+  p[key]++;
+  if (key==='vit') {p.max+=10;p.hp+=10;}
+  save();
+  openTab('Overview');
+  box.querySelector('.sheetbody').scrollTop=scrollTop;
+  if (hadFocus) (box.querySelector(selector)||$('resume')).focus({preventScroll:true});
+}
+function doAction(a){let [op,k]=a.split(':');
+ if(op==='stat'){spendAttribute(k);return;}if(op==='waypoint'){
   if(k==='options'){openTab('Waypoints');return;}
   if(k==='clear') setWaypoint(null);
   else {const [x,z]=k.split(',').map(Number);setWaypoint({x,z});}
   $('dialog').hidden=true;
   return;
-}if(op==='enterDungeon'){if(pendingDungeon){enterDungeon(pendingDungeon);$('dialog').hidden=true}return}if(op==='claimRelic'){claimRelic();openTab('Relic');return}if(op==='class'&&isSettlement(p.x,p.z)&&p.unlockedClasses.includes(k)){p.class=k;p.mana=Math.min(p.mana,maxMana());log('Equipped class: '+k)}if(op==='ascend'){let next=nextRank();if(rankTrials[next]?.check()&&nearby()?.type==='shrine'){p.rank=next;queueProgressionCue('awakening','Awakened as '+next,'Ascension rank advanced');syncTalentProgress();log('Rank advanced: '+next);notify('Awakened as '+next)}}if(op==='evolve'){let r=evolutionRecipes.find(r=>r.name===k);if(r&&canEvolve(r)){p.shards-=r.shards;learn(r.name);log('Advanced ability: '+r.name)}}if(op==='stat'&&p.points){p.points--;p[k]++;if(k==='vit'){p.max+=10;p.hp+=10}}if(op==='heal'&&p.herbs){p.herbs--;p.hp=Math.min(p.max,p.hp+Math.round(35*(1+mod('herbHeal'))))}if(op==='equipSkill')p.active=k;if(op==='equip'&&p.inventory.includes(k))p.equipped[gear[k].slot]=k;if(op==='buy'&&(activeTab==='shop'||activeTab==='TravelShop')&&shopStock(activeTab).stock.includes(k)&&!p.inventory.includes(k)&&p.gold>=merchantPrice(k)){p.gold-=merchantPrice(k);p.inventory.push(k);log('Purchased '+k)}if(op==='buyHerb'&&p.gold>=merchantPrice('herb')){p.gold-=merchantPrice('herb');p.herbs++}if(op==='mentor'&&p.swings>=10)learn('Blade Rhythm');if(op==='quest'&&!p.quests[k]&&((k==='kills'&&p.kills>=5)||(k==='ore'&&p.ore>=3))){p.quests[k]=true;p.gold+=k==='kills'?20:12;award(15);log('Completed '+k+' request')}if(op==='guild')claimGuildReward(k);if(op==='rest'){p.hp=p.max;p.mana=maxMana();p.stamina=100}if(op==='craft'&&!p.inventory.includes(k)){let recipe={'Iron Longsword':{ore:3,wood:2},'Runic Blade':{ore:8,shards:4},'Leather Vest':{wood:3,herbs:3}}[k];if(Object.entries(recipe).every(([a,n])=>p[a]>=n)){if(Math.random()>=mod('conserve'))Object.entries(recipe).forEach(([a,n])=>p[a]-=n);else notify('Natural Blacksmith conserved the crafting materials');p.inventory.push(k);p.crafts++;log('Crafted '+k)}}save();openTab(activeTab)}
+}if(op==='enterDungeon'){if(pendingDungeon){enterDungeon(pendingDungeon);$('dialog').hidden=true}return}if(op==='claimRelic'){claimRelic();openTab('Relic');return}if(op==='class'&&isSettlement(p.x,p.z)&&p.unlockedClasses.includes(k)){p.class=k;p.mana=Math.min(p.mana,maxMana());log('Equipped class: '+k)}if(op==='ascend'){let next=nextRank();if(rankTrials[next]?.check()&&nearby()?.type==='shrine'){p.rank=next;queueProgressionCue('awakening','Awakened as '+next,'Ascension rank advanced');syncTalentProgress();log('Rank advanced: '+next);notify('Awakened as '+next)}}if(op==='evolve'){let r=evolutionRecipes.find(r=>r.name===k);if(r&&canEvolve(r)){p.shards-=r.shards;learn(r.name);log('Advanced ability: '+r.name)}}if(op==='heal'&&p.herbs){p.herbs--;p.hp=Math.min(p.max,p.hp+Math.round(35*(1+mod('herbHeal'))))}if(op==='equipSkill')p.active=k;if(op==='equip'&&p.inventory.includes(k))p.equipped[gear[k].slot]=k;if(op==='buy'&&(activeTab==='shop'||activeTab==='TravelShop')&&shopStock(activeTab).stock.includes(k)&&!p.inventory.includes(k)&&p.gold>=merchantPrice(k)){p.gold-=merchantPrice(k);p.inventory.push(k);log('Purchased '+k)}if(op==='buyHerb'&&p.gold>=merchantPrice('herb')){p.gold-=merchantPrice('herb');p.herbs++}if(op==='mentor'&&p.swings>=10)learn('Blade Rhythm');if(op==='quest'&&!p.quests[k]&&((k==='kills'&&p.kills>=5)||(k==='ore'&&p.ore>=3))){p.quests[k]=true;p.gold+=k==='kills'?20:12;award(15);log('Completed '+k+' request')}if(op==='guild')claimGuildReward(k);if(op==='rest'){p.hp=p.max;p.mana=maxMana();p.stamina=100}if(op==='craft'&&!p.inventory.includes(k)){let recipe={'Iron Longsword':{ore:3,wood:2},'Runic Blade':{ore:8,shards:4},'Leather Vest':{wood:3,herbs:3}}[k];if(Object.entries(recipe).every(([a,n])=>p[a]>=n)){if(Math.random()>=mod('conserve'))Object.entries(recipe).forEach(([a,n])=>p[a]-=n);else notify('Natural Blacksmith conserved the crafting materials');p.inventory.push(k);p.crafts++;log('Crafted '+k)}}save();openTab(activeTab)}
 function enemyStrike(m,duration,cast=false){let a=proj(m.x,0,m.z),b=proj(p.x,0,p.z);m.anim={start:time,until:time+duration,dir:Math.atan2(b[1]-a[1],b[0]-a[0]),cast};effects.push({x:m.x,z:m.z,tx:p.x,tz:p.z,life:1,visual:cast?'bolt':'slash',color:cast?'#eaa9ff':'#ff9a82'})}
 function tick(dt){if(!started||!$('dialog').hidden)return;if(attackHeld&&p.cd<=0&&p.stamina>=7)attack();if(skillHeld&&p.sc<=0&&p.active&&p.mana>=manaCost(catalog[p.active]))attack(true);time+=dt;p.combat=Math.max(0,p.combat-dt);p.mana=Math.min(maxMana(),p.mana+dt*1.8*(1+mod('regen')));p.stamina=Math.min(100,p.stamina+dt*13*(1+mod('stamina')));let region=biome(p.x,p.z);if(!p.dungeon&&!p.seen.includes(region)){p.seen.push(region);log('Discovered '+region);notify('Discovered '+region)}p.cd=Math.max(0,p.cd-dt);p.sc=Math.max(0,p.sc-dt);let u=clamp((keys.d?1:0)-(keys.a?1:0)+joyX,-1,1),v=clamp((keys.s?1:0)-(keys.w?1:0)+joyY,-1,1),l=Math.max(1,Math.hypot(u,v));if(u!==0)facing=u<0;let prevX=p.x,prevZ=p.z,prevHP=p.hp;p.x+=(u*cos+v*sin)*dt*5*(1+mod('speed')+(time<p.phantomUntil?mod('phantom'):0))*(inWater(p.x,p.z)?waterMultiplier():1)/l;p.z+=(-u*sin+v*cos)*dt*5*(1+mod('speed')+(time<p.phantomUntil?mod('phantom'):0))*(inWater(p.x,p.z)?waterMultiplier():1)/l;if(p.dungeon&&!walkable(p.x,p.z)){if(walkable(p.x,prevZ))p.z=prevZ;else if(walkable(prevX,p.z))p.x=prevX;else{p.x=prevX;p.z=prevZ}}if(inWater(p.x,p.z)&&Math.hypot(p.x-prevX,p.z-prevZ)>.001){splashTimer-=dt;if(splashTimer<=0){splash(p.x,p.z);splashTimer=.19}}else splashTimer=0;generate();updateWorld(dt);for(let m of mobs){if(m.dead)continue;let dx=p.x-m.x,dz=p.z-m.z,d=Math.hypot(dx,dz),data=p.dungeon?dungeonMobData[m.kind]:null;
  if(data){m.cd-=dt;if(m.windup>0){m.windup-=dt;if(m.windup<=0){enemyStrike(m,.35,!!data.ranged);if(Math.hypot(p.x-m.targetX,p.z-m.targetZ)<m.radius){p.combat=5;let hit=Math.max(1,(p.difficulty==='Easy'?Math.ceil(data.damage*.55):data.damage)-(gear[p.equipped.armor]?.def||0)-mod('def'));p.hp-=hit;effects.push({x:p.x,z:p.z,life:1,color:'#ff9b85',damage:hit})}m.cd=data.cd}continue}if(d<9&&d>data.range*.8){let x=m.x+dx/d*dt*data.speed,z=m.z+dz/d*dt*data.speed;if(walkable(x,z)){m.x=x;m.z=z}}if(d<data.range&&m.cd<0){m.windup=data.boss?.75:data.ranged?.55:.3;let a=proj(m.x,0,m.z),b=proj(p.x,0,p.z);m.anim={start:time,until:time+m.windup,dir:Math.atan2(b[1]-a[1],b[0]-a[0]),cast:!!data.ranged};m.targetX=p.x;m.targetZ=p.z;m.radius=data.boss?1.8:data.ranged?1.1:.95;effects.push({x:p.x,z:p.z,life:1,telegraph:true,radius:m.radius,duration:m.windup})}continue}
