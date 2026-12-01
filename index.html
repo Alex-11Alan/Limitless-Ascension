@@ -730,15 +730,18 @@ function queueProgressionCue(kind,title,detail,points=0) {
     pending.detail='+'+pending.points+' attribute points';
   } else progressionCues.push({kind,title,detail,points});
 }
-function updateProgressionFeedback() {
+function updateProgressionFeedback(elapsed) {
   const element=$('progressCue');
-  if ($('dialog').hidden && (!activeProgressionCue||time-activeProgressionCue.start>=2.2)) {
-    activeProgressionCue=progressionCues.shift()||null;
-    if (activeProgressionCue) {
-      activeProgressionCue.start=time;
-      element.dataset.kind=activeProgressionCue.kind;
-      element.querySelector('strong').textContent=activeProgressionCue.title;
-      element.querySelector('span').textContent=activeProgressionCue.detail;
+  if ($('dialog').hidden && !document.hidden) {
+    if (activeProgressionCue) activeProgressionCue.age+=elapsed;
+    if (!activeProgressionCue || activeProgressionCue.age>=2.2) {
+      activeProgressionCue=progressionCues.shift()||null;
+      if (activeProgressionCue) {
+        activeProgressionCue.age=0;
+        element.dataset.kind=activeProgressionCue.kind;
+        element.querySelector('strong').textContent=activeProgressionCue.title;
+        element.querySelector('span').textContent=activeProgressionCue.detail;
+      }
     }
   }
   const hidden=!activeProgressionCue||!$('dialog').hidden;
@@ -746,7 +749,7 @@ function updateProgressionFeedback() {
 }
 function drawProgressionAura() {
   if (!activeProgressionCue||reducedMotion.matches) return;
-  const age=time-activeProgressionCue.start;
+  const age=activeProgressionCue.age;
   if (age>=1.15) return;
   const progress=age/1.15;
   const awakening=activeProgressionCue.kind==='awakening';
@@ -961,13 +964,13 @@ document.addEventListener('visibilitychange', () => {
   attackHeld = skillHeld = false;
 });
 $('chooseSkill').onclick=quickSkills;$('returnCamp').onclick=travelCamp;
-let audioCheck=0;function frame(t){let dt=Math.min(.04,(t-last)/1000||0);last=t;tick(dt);if(started){
+let audioCheck=0;function frame(t){const elapsed=Math.max(0,(t-last)/1000||0);last=t;tick(Math.min(.04,elapsed));if(started){
   if(t-lastBadgeUpdate>=250){
     lastBadgeUpdate=t;
     const entries=tabAlertEntries();
     updateCharacterBadge(tabs.filter(tab=>unreadTabCount(tab,entries)).length);
   }
-  updateProgressionFeedback();
+  updateProgressionFeedback(Math.min(.25,elapsed));
 }if(!$('dialog').hidden&&(activeTab==='shop'||activeTab==='TravelShop'))updateShopCountdown();if(started && t>=audioCheck){audioCheck=t+65;let proximity=0;for(const o of objects)if(!o.gone&&o.type==="shrine")proximity=Math.max(proximity,1-Math.hypot(o.x-p.x,o.z-p.z)/9);gameAudio.tick(!!p.dungeon,proximity)}draw();$('fill').style.width=100*p.hp/p.max+'%';$('rank').textContent=(locationName())+' · '+p.rank+' · LV '+p.level;$('stats').textContent=Math.ceil(p.hp)+'/'+p.max+' HP · '+p.gold+' gold';$('notice').textContent=noticeT>0?notice:'Explore freely · '+p.affinity+' affinity';if(started){$('returnCamp').disabled=!canTravel();$('returnCamp').textContent=p.dungeon?'Exit dungeon':!canTravel()?'Combat nearby':'Return to camp';$('returnCamp').title=p.dungeon?'Use the dungeon entrance to leave first.':!canTravel()?'Move away from enemies and wait for combat to end.':'Travel immediately to Hearth Camp';$('substats').textContent='MP '+Math.floor(p.mana)+'/'+maxMana()+' · STA '+Math.floor(p.stamina)+' · XP '+Math.floor(p.xp)+'/'+p.level*65;$('skill').textContent=p.active?p.active+' ('+Math.ceil(p.sc)+')':'Skill';$('objective').textContent=p.dungeon?'Dungeon · '+mobs.filter(m=>!m.dead).length+' guardians remain':p.skills.length?'Explore freely · Level '+p.level+' · '+p.kills+' defeated':'Discover your potential · Find a shrine, chest, or mentor';let o=nearby();$('near').textContent=o?'Interact: '+objectName(o):'';$('interact').classList?.toggle('ready',!!o);mapDraw()}requestAnimationFrame(frame)}
 function resize() {
   const bounds = c.getBoundingClientRect();
